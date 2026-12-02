@@ -48,15 +48,6 @@ grain under Costs -> Spawn; the "should be ready" alert uses each strain's
 "Spawn ready (days)" under Settings -> Strains. Bought spawn: leave the bag
 field empty and type its code under Spawn code.
 
-## Liquid cultures (cultivos líquidos)
-
-Optional module: [`cultivos_liquidos.sql`](cultivos_liquidos.sql) adds an
-inventory and traceability database for liquid cultures - bioreactor jar ->
-syringes in the fridge -> spawn/blocks they inoculated - with contamination
-quarantine. Run it in the SQL Editor after `schema.sql`. Guide (Spanish):
-[`CULTIVOS-LIQUIDOS.md`](CULTIVOS-LIQUIDOS.md). Database only for now; no
-screens in the app yet.
-
 ## Data and the free Supabase plan
 
 The app reads every table in pages of 1000 rows (Supabase's per-request
