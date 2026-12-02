@@ -37,24 +37,7 @@ CONTROLES en cualquier punto            mn_lc_checks  (visual, prueba en agar, m
 | Jeringa | `LC-AADDD-LL-JJ` | `LC-26314-01-03` | jeringa 3 de ese frasco |
 
 Los asigna la base de datos y no cambian aunque se corrija una fecha. Los
-números de jeringa no se reutilizan. Si al crear un frasco se escribe un
-código (p.ej. los `CL###` que ya usaba), se respeta tal cual y sus jeringas
-quedan `CL717-01`, `CL717-02`…
-
-## Inventario actual (carga inicial)
-
-[`cultivos_liquidos_inventario_inicial.sql`](cultivos_liquidos_inventario_inicial.sql)
-carga los 9 frascos y las 43 jeringas que ya tenía registrados (ejecútelo una
-vez, después de `cultivos_liquidos.sql`). Como antes solo se anotaba tipo,
-código, fecha y n.º de jeringas, se asumió: 10 ml por jeringa, fecha de
-llenado = fecha de producción, frasco en estado `transferred` y el "Tipo"
-(TT, GL, HE…) en `lc_type`. Enlácelo con su cepa (`strain_code`) cuando la
-tenga en Settings -> Strains.
-
-**Versión Excel:** [`Inventario_cultivos_liquidos.xlsx`](Inventario_cultivos_liquidos.xlsx)
-tiene la misma estructura (hojas Frascos, Jeringas, Usos, Controles) con el
-inventario actual ya cargado, listas desplegables y cálculos automáticos de
-ml restantes, jeringas disponibles y vencimiento.
+números de jeringa no se reutilizan.
 
 ## Qué guarda cada tabla
 
@@ -63,7 +46,6 @@ ml restantes, jeringas disponibles y vencimiento.
 |---|---|
 | `strain_code` | ID Cepa (de `mn_strains`) |
 | `generation` | 1 = desde agar/esporas; sube 1 en cada paso LC → LC (automático) |
-| `lc_type` | "Tipo" como se anotaba antes (TT, GL, HE…) |
 | `origin_type`, `source_ref` | origen: `agar`, `spores`, `tissue`, `purchased`, `other` + código de placa o lote del proveedor |
 | `source_syringe_id` | si viene de una jeringa propia (hereda cepa y generación solo) |
 | `medium`, `medium_batch`, `volume_ml`, `vessel` | receta del medio, su lote, volumen, cuál frasco |
