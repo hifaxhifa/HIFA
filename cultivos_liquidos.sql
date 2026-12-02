@@ -22,7 +22,8 @@
 -- Un frasco biorreactor = un lote de cultivo líquido.
 create table if not exists mn_lc_batches (
   id uuid primary key default gen_random_uuid(),
-  lc_code text unique,                       -- LC-AADDD-LL (automático)
+  lc_code text unique,                       -- LC-AADDD-LL (automático) o el código que ya usaba (CL691)
+  lc_type text,                              -- "Tipo" tal como se anotaba (TT, GL, HE...)
   lc_seq integer,                            -- n.º del día (automático)
   strain_code text references mn_strains(code) on update cascade,  -- ID Cepa
   generation integer,                        -- 1 = desde agar/esporas; +1 por cada paso LC->LC
@@ -121,6 +122,8 @@ create table if not exists mn_lc_checks (
   check (lc_batch_id is not null or syringe_id is not null)
 );
 
+alter table mn_lc_batches add column if not exists lc_type text;
+
 -- días que una jeringa de esta cepa puede estar refrigerada (vencimiento)
 alter table mn_strains add column if not exists lc_shelf_days integer;
 
@@ -159,12 +162,17 @@ declare
   src record;
 begin
   if tg_op = 'INSERT' then
-    perform pg_advisory_xact_lock(hashtext('mn_lc_batches_code'));
-    new.lc_seq := coalesce((select max(lc_seq) from mn_lc_batches where prod_date = new.prod_date), 0) + 1;
-    if new.lc_seq > 99 then
-      raise exception 'Ya hay 99 frascos producidos el % (máximo por día)', new.prod_date;
+    -- si se da un código (p.ej. los CL### anteriores), se respeta tal cual
+    if new.lc_code is null then
+      perform pg_advisory_xact_lock(hashtext('mn_lc_batches_code'));
+      new.lc_seq := coalesce((select max(lc_seq) from mn_lc_batches where prod_date = new.prod_date), 0) + 1;
+      if new.lc_seq > 99 then
+        raise exception 'Ya hay 99 frascos producidos el % (máximo por día)', new.prod_date;
+      end if;
+      new.lc_code := 'LC-' || to_char(new.prod_date, 'YY') || to_char(new.prod_date, 'DDD') || '-' || lpad(new.lc_seq::text, 2, '0');
+    else
+      new.lc_seq := null;
     end if;
-    new.lc_code := 'LC-' || to_char(new.prod_date, 'YY') || to_char(new.prod_date, 'DDD') || '-' || lpad(new.lc_seq::text, 2, '0');
   else
     new.lc_code := old.lc_code;
     new.lc_seq := old.lc_seq;
@@ -281,6 +289,10 @@ create trigger mn_lc_uses_before_insert before insert on mn_lc_uses
   for each row execute function mn_lc_use_before_insert();
 
 -- ================= VISTAS (consultas listas) =================
+-- se recrean en cada ejecución para poder añadirles columnas
+drop view if exists mn_lc_batch_summary;
+drop view if exists mn_lc_trace;
+drop view if exists mn_lc_syringe_stock;
 
 -- Inventario de la refrigeradora: cada jeringa con lo que le queda,
 -- días refrigerada y si ya venció.
@@ -288,6 +300,7 @@ create or replace view mn_lc_syringe_stock with (security_invoker = true) as
 select
   s.syringe_code,
   b.lc_code,
+  b.lc_type,
   b.strain_code,
   st.species,
   st.variety,
@@ -314,6 +327,7 @@ left join mn_strains st on st.code = b.strain_code;
 create or replace view mn_lc_trace with (security_invoker = true) as
 select
   b.lc_code,
+  b.lc_type,
   b.strain_code,
   b.generation,
   b.state as batch_state,
@@ -337,6 +351,7 @@ left join mn_lc_batches tlc on tlc.id = u.target_lc_batch_id;
 create or replace view mn_lc_batch_summary with (security_invoker = true) as
 select
   b.lc_code,
+  b.lc_type,
   b.strain_code,
   b.generation,
   b.origin_type,
